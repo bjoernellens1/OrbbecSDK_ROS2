@@ -15,6 +15,7 @@
  *******************************************************************************/
 
 #include "orbbec_camera/ob_camera_node.h"
+#include "orbbec_camera/frame_timestamp_policy.h"
 #include <rclcpp/rclcpp.hpp>
 #include <thread>
 #include <geometry_msgs/msg/transform_stamped.hpp>
@@ -6273,7 +6274,7 @@ void OBCameraNode::onNewFrameSetCallback(std::shared_ptr<ob::FrameSet> frame_set
         if (frame == nullptr) {
           continue;
         }
-        onNewFrameCallback(frame, stream_index);
+        onNewFrameCallback(frame, stream_index, getFrameTimestampUs(frame_set));
       }
     }
   } catch (const ob::Error &e) {
@@ -6321,7 +6322,7 @@ void OBCameraNode::onNewColorFrameCallback() {
     }
     std::shared_ptr<ob::FrameSet> frameSet = color_frame_queue_.front();
     is_color_frame_decoded_ = decodeColorFrameToBuffer(frameSet->colorFrame(), rgb_buffer_);
-    onNewFrameCallback(frameSet->colorFrame(), COLOR);
+    onNewFrameCallback(frameSet->colorFrame(), COLOR, getFrameTimestampUs(frameSet));
     publishPointCloud(frameSet);
     color_frame_queue_.pop();
   }
@@ -6582,7 +6583,8 @@ std::shared_ptr<ob::Frame> OBCameraNode::decodeIRMJPGFrame(
 }
 
 void OBCameraNode::onNewFrameCallback(const std::shared_ptr<ob::Frame> &frame,
-                                      const stream_index_pair &stream_index) {
+                                      const stream_index_pair &stream_index,
+                                      std::optional<uint64_t> frame_set_timestamp_us) {
   if (frame == nullptr) {
     return;
   }
@@ -6638,7 +6640,10 @@ void OBCameraNode::onNewFrameCallback(const std::shared_ptr<ob::Frame> &frame,
   }
   int width = static_cast<int>(video_frame->getWidth());
   int height = static_cast<int>(video_frame->getHeight());
-  auto frame_timestamp = getFrameTimestampUs(frame);
+  const auto native_frame_timestamp = getFrameTimestampUs(frame);
+  const auto frame_timestamp = imagePublicationTimestampUs(
+      depth_registration_, stream_index == COLOR || stream_index == DEPTH,
+      native_frame_timestamp, frame_set_timestamp_us.value_or(native_frame_timestamp));
   auto timestamp = fromUsToROSTime(frame_timestamp);
   if (!device_) {
     RCLCPP_ERROR_STREAM(logger_, "device is null in onNewFrameCallback");

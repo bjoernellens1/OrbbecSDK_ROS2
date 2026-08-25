@@ -263,6 +263,9 @@ install(TARGETS list_devices_node list_depth_work_mode_node list_camera_profile_
 if(BUILD_TESTING)
     find_package(ament_lint_auto REQUIRED)
     ament_lint_auto_find_test_dependencies()
+    add_executable(frame_timestamp_policy_test test/frame_timestamp_policy_test.cpp)
+    target_include_directories(frame_timestamp_policy_test PRIVATE ${COMMON_INCLUDE_DIRS})
+    add_test(NAME frame_timestamp_policy_test COMMAND frame_timestamp_policy_test)
 endif()
 
 ament_export_include_directories(include)

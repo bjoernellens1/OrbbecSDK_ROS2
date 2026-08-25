@@ -570,7 +570,8 @@ class OBCameraNode {
   std::shared_ptr<ob::Frame> decodeIRMJPGFrame(const std::shared_ptr<ob::Frame>& frame);
 
   void onNewFrameCallback(const std::shared_ptr<ob::Frame>& frame,
-                          const stream_index_pair& stream_index);
+                          const stream_index_pair& stream_index,
+                          std::optional<uint64_t> frame_set_timestamp_us = std::nullopt);
 
   void logFrameInfoOnce(const stream_index_pair& stream_index,
                         const std::shared_ptr<ob::VideoFrame>& video_frame);
