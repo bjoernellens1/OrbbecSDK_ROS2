@@ -6214,6 +6214,12 @@ void OBCameraNode::onNewFrameSetCallback(std::shared_ptr<ob::FrameSet> frame_set
       color_frame = frame_set->getFrame(OB_FRAME_COLOR);
     }
 
+    const auto align_target_frame =
+        frame_set->getFrame(STREAM_TYPE_TO_FRAME_TYPE.at(align_target_stream_));
+    const auto registered_pair_timestamp_us = registeredPairSourceTimestampUs(
+        getFrameTimestampUs(frame_set),
+        align_target_frame ? getFrameTimestampUs(align_target_frame) : 0);
+
     // Refresh frame from current frameset before logging to reflect post-filter/alignment output.
     for (const auto &stream_index : IMAGE_STREAMS) {
       if (!enable_stream_[stream_index]) {
@@ -6274,7 +6280,7 @@ void OBCameraNode::onNewFrameSetCallback(std::shared_ptr<ob::FrameSet> frame_set
         if (frame == nullptr) {
           continue;
         }
-        onNewFrameCallback(frame, stream_index, getFrameTimestampUs(frame_set));
+        onNewFrameCallback(frame, stream_index, registered_pair_timestamp_us);
       }
     }
   } catch (const ob::Error &e) {
@@ -6322,7 +6328,12 @@ void OBCameraNode::onNewColorFrameCallback() {
     }
     std::shared_ptr<ob::FrameSet> frameSet = color_frame_queue_.front();
     is_color_frame_decoded_ = decodeColorFrameToBuffer(frameSet->colorFrame(), rgb_buffer_);
-    onNewFrameCallback(frameSet->colorFrame(), COLOR, getFrameTimestampUs(frameSet));
+    const auto align_target_frame =
+        frameSet->getFrame(STREAM_TYPE_TO_FRAME_TYPE.at(align_target_stream_));
+    const auto registered_pair_timestamp_us = registeredPairSourceTimestampUs(
+        getFrameTimestampUs(frameSet),
+        align_target_frame ? getFrameTimestampUs(align_target_frame) : 0);
+    onNewFrameCallback(frameSet->colorFrame(), COLOR, registered_pair_timestamp_us);
     publishPointCloud(frameSet);
     color_frame_queue_.pop();
   }
