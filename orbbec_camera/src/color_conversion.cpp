@@ -17,6 +17,7 @@
 #include "orbbec_camera/color_conversion.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace orbbec_camera {
 namespace {
@@ -35,6 +36,8 @@ bool yuyvFullRangeToRgb(const uint8_t* source, size_t source_size, uint8_t* dest
                         size_t destination_size, uint32_t width, uint32_t height) {
   const size_t pixel_count = static_cast<size_t>(width) * height;
   if (source == nullptr || destination == nullptr || width == 0 || height == 0 || width % 2 != 0 ||
+      pixel_count > std::numeric_limits<size_t>::max() / 2 ||
+      pixel_count > std::numeric_limits<size_t>::max() / 3 ||
       source_size < pixel_count * 2 || destination_size < pixel_count * 3) {
     return false;
   }

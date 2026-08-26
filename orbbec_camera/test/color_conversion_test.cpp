@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 
 #include "orbbec_camera/color_conversion.h"
@@ -64,6 +65,16 @@ int main() {
         !orbbec_camera::yuyvFullRangeToRgb(yuyv.data(), yuyv.size(), rgb.data(), rgb.size(), 1, 1));
     require(!orbbec_camera::yuyvFullRangeToRgb(yuyv.data(), 3, rgb.data(), rgb.size(), 2, 1));
     require(!orbbec_camera::yuyvFullRangeToRgb(yuyv.data(), yuyv.size(), rgb.data(), 5, 2, 1));
+  }
+
+  {
+    // The byte-count checks must reject dimensions whose output-size
+    // multiplication wraps, before touching either caller buffer.
+    uint8_t source = 0;
+    uint8_t destination = 0;
+    require(!orbbec_camera::yuyvFullRangeToRgb(&source, 18446744039349813256ULL, &destination,
+                                               18446744022169944076ULL, 4294967294U,
+                                               4294967294U));
   }
   return 0;
 }
